@@ -2259,7 +2259,15 @@
         return { view: 'dashboard', title: 'Beranda' };
       }
 
+      // Halaman yang pernah dibuka, untuk tombol/gestur kembali di HP
+      var viewHistory = [];
+      var navigatingBack = false;
+
       function navigateTo(viewId, title) {
+        if (appInitialized && !navigatingBack && viewId !== currentView) {
+          viewHistory.push({ view: currentView, title: currentTitle });
+          if (viewHistory.length > 20) viewHistory.shift();
+        }
         currentView = viewId;
         currentTitle = title;
         // Ingat halaman aktif agar tetap sama saat dimuat ulang (hanya selama tab terbuka)
@@ -4343,16 +4351,49 @@
         if (!btn.textContent.trim()) btn.setAttribute('aria-label', 'Tutup');
       });
 
+      // Menutup popup yang sedang terbuka; hasilnya true jika ada yang ditutup
+      function closeOpenPopup() {
+        function isOpen(id) { var el = document.getElementById(id); return el && !el.classList.contains('hidden'); }
+        if (isOpen('customToastModal')) { closeCustomToast(); return true; }
+        if (isOpen('customConfirmModal')) { closeCustomConfirm(); return true; }
+        if (isOpen('modalBreakdown')) { closeBreakdownModal(); return true; }
+        var closed = false;
+        ['modalLogin', 'modalChangePassword', 'modalResetPassword', 'modalTx', 'modalMember', 'modalCategory', 'modalCardColor', 'modalMemberListDetail', 'modalDeleteMember', 'modalChooser'].forEach(function(id) {
+          if (isOpen(id)) { closeModal(id); closed = true; }
+        });
+        return closed;
+      }
+
       // Tombol Esc menutup popup yang sedang terbuka
       document.addEventListener('keydown', function(e) {
-        if (e.key !== 'Escape') return;
-        function isOpen(id) { var el = document.getElementById(id); return el && !el.classList.contains('hidden'); }
-        if (isOpen('customToastModal')) return closeCustomToast();
-        if (isOpen('customConfirmModal')) return closeCustomConfirm();
-        if (isOpen('modalBreakdown')) return closeBreakdownModal();
-        ['modalLogin', 'modalChangePassword', 'modalResetPassword', 'modalTx', 'modalMember', 'modalCategory', 'modalCardColor', 'modalMemberListDetail', 'modalDeleteMember', 'modalChooser'].forEach(function(id) {
-          if (isOpen(id)) closeModal(id);
-        });
+        if (e.key === 'Escape') closeOpenPopup();
+      });
+
+      // Tombol/gestur kembali di HP: tutup popup atau menu, lalu kembali ke halaman sebelumnya;
+      // baru keluar dari situs jika sudah di Beranda. Satu entri riwayat cadangan dipasang saat
+      // pengguna menyentuh layar, karena Chrome melewati entri yang dibuat tanpa sentuhan.
+      var backGuardActive = false;
+      function ensureBackGuard() {
+        if (backGuardActive) return;
+        try { history.pushState({ kasBackGuard: true }, ''); backGuardActive = true; } catch (e) {}
+      }
+      function handleBack() {
+        if (closeOpenPopup()) return true;
+        var overlay = document.getElementById('mobileSidebarOverlay');
+        if (overlay && !overlay.classList.contains('hidden')) { toggleMobileMenu(); return true; }
+        var prev = viewHistory.pop() || (currentView !== 'dashboard' ? { view: 'dashboard', title: 'Beranda' } : null);
+        if (!prev) return false;
+        navigatingBack = true;
+        navigateTo(prev.view, prev.title);
+        navigatingBack = false;
+        return true;
+      }
+      document.addEventListener('click', ensureBackGuard, true);
+      window.addEventListener('popstate', function() {
+        if (!backGuardActive) return;
+        backGuardActive = false;
+        if (handleBack()) ensureBackGuard();
+        else history.back();
       });
 
       // Popup tanpa isian ikut tertutup saat area gelap di luarnya ditekan

@@ -73,6 +73,7 @@ Browser ──fetch──▶ Apps Script /exec (Kode.gs, REST JSON) ──▶ Go
 - **Tabel di HP**: tabel `.m-cards` tampil sebagai kartu di layar ≤640px; label tiap baris berasal dari atribut `data-label` pada `<td>`.
 - **Mobile**: header kartu satu baris (judul kiri, tombol kanan); filter `.filter-bar` = grid 2 kolom di HP (`sm:` kembali ke flex). Input/select form di HP 16px (cegah zoom iOS), kecuali filter halaman 13px (iPhone dicegah zoom lewat `maximum-scale` di `<head>`); target sentuh ≥44px.
 - Efek hover tombol dibungkus `@media (hover: hover)` agar tidak "tersangkut" di HP.
+- **Tombol/gestur kembali** (`handleBack`, `ensureBackGuard`, `viewHistory`): satu entri riwayat cadangan dipasang saat layar disentuh; kembali menutup popup (`closeOpenPopup`, juga dipakai tombol Esc) atau menu, lalu ke halaman sebelumnya, dan baru keluar dari situs di Beranda. Popup baru harus ditambahkan ke daftar di `closeOpenPopup`.
 - Cetak PDF: kelas `body.print-mode-*` + `.no-print`. Pastikan perubahan tampilan tidak merusak hasil cetak.
 
 ## Cara deploy
